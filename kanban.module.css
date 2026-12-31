@@ -1,0 +1,210 @@
+/* The Kanban app (web.tsx): boards stacked on the page, each a row of columns of cards; Elanor's tokens only. */
+
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	block-size: 100%;
+	min-block-size: 0;
+	overflow: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.header {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.title {
+	font: var(--semantic-typography-heading-app-3);
+}
+
+.board {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.boardHead {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.boardTitle {
+	font: var(--semantic-typography-heading-app-4);
+}
+
+.boardSubtitle {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.columns {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	overflow-x: auto;
+	padding-block-end: var(--semantic-dimension-space-padding-x-small);
+}
+
+.column {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 14rem;
+	padding: var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	border-block-start: 3px solid var(--semantic-color-border-secondary);
+}
+
+.column[data-tone="info"] {
+	border-block-start-color: var(--semantic-color-border-information);
+}
+
+.column[data-tone="ok"] {
+	border-block-start-color: var(--semantic-color-border-positive);
+}
+
+.column[data-tone="warn"] {
+	border-block-start-color: var(--semantic-color-border-warning);
+}
+
+.column[data-tone="err"] {
+	border-block-start-color: var(--semantic-color-border-negative);
+}
+
+.column[data-tone="muted"] {
+	border-block-start-color: var(--semantic-color-border-secondary);
+}
+
+.columnHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.columnTitle {
+	font: var(--semantic-typography-ui-label);
+}
+
+.count {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.card {
+	display: block;
+	text-align: start;
+	color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-canvas);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	text-decoration: none;
+}
+
+.card[data-tone="err"] {
+	border-color: var(--semantic-color-border-negative);
+}
+
+.card[data-tone="warn"] {
+	border-color: var(--semantic-color-border-warning);
+}
+
+.card[data-tone="ok"] {
+	border-color: var(--semantic-color-border-positive);
+}
+
+.card[data-tone="info"] {
+	border-color: var(--semantic-color-border-information);
+}
+
+.card[data-tone="muted"] {
+	opacity: 0.7;
+}
+
+.cardTitle {
+	font: var(--semantic-typography-ui-label);
+}
+
+.cardSubtitle {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.cardBody {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-code-secondary);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	max-block-size: 8rem;
+	overflow: auto;
+}
+
+.badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.badge {
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.detail {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.detailLabel {
+	color: var(--semantic-color-text-secondary);
+	flex: 0 0 auto;
+}
+
+.detailValue {
+	color: var(--semantic-color-text-primary);
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+.note {
+	color: var(--semantic-color-text-secondary);
+}
+
+.error {
+	color: var(--semantic-color-text-negative);
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) dashed var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.configPath {
+	font: var(--semantic-typography-code-primary);
+	overflow-wrap: anywhere;
+}
+
+.sample {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+	font: var(--semantic-typography-code-secondary);
+	overflow-x: auto;
+}
