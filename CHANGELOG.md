@@ -1,3 +1,19 @@
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- The **Kanban board** thing kind (`ekajaya.kanban.board`): a content thing with its own view, seeded once in Pi as
+  **Kanban**. It shows in the coding rail's tree (the root's content, above its sessions) and opens the board in the
+  workspace area beside the sidebar, scoped at the place it is seen from; the workspace switcher opens the same board
+  at the chosen workspace.
+- GET /x/ekajaya.kanban/boards answers `board`: the seeded board thing's id.
+
+### Changed
+
+- The coding rail's **Kanban** header button is removed: the board is a sidebar item of its own now, and the board
+  opens beside the sidebar instead of replacing the app.
+- All six columns fit beside the open sidebar (columns' smallest width 8.5rem).
+
 ## [0.4.0] - 2026-12-31
 
 ### Removed

@@ -1,6 +1,6 @@
 {
 	"name": "ekajaya-kanban",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "Kanban boards for Pi Roam: reads board feeds other plugins serve and shows their columns and cards, live.",
 	"keywords": [
 		"pi-roam-plugin"

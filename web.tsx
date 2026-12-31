@@ -1,7 +1,7 @@
-// The Kanban app: boards from any plugin that serves a board feed (ekajaya.persistent, ekajaya.proactive, ...), drawn
-// as one board of every task in a set of columns by its state, scoped to the workspace the app is opened at — a
-// workspace switcher moves the scope. Refreshes every 2 s. The coding app's rail carries a Kanban button that opens
-// this app.
+// The Kanban app and the Kanban board thing: boards from any plugin that serves a board feed (ekajaya.persistent,
+// ekajaya.proactive, ...), drawn as one board of every task in a set of columns by its state, scoped to the workspace
+// it is opened at — a workspace switcher moves the scope. Refreshes every 2 s. It shows twice: as the app, and as
+// the seeded board thing ("Kanban") in the coding rail's tree, whose view draws the same board beside the sidebar.
 import { Button, Card, Stack, Text } from "@earendil-works/elanor-react";
 import {
 	defineFacet,
@@ -17,14 +17,15 @@ import {
 	CheckIcon,
 	KeyboardArrowDownIcon,
 	Menu,
+	type ThingViewProps,
+	thingPage,
 	useLinks,
 	useMessages,
 	usePopup,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import { type CodingRailSection, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { type ReactNode, useEffect, useState } from "react";
-import { BOARDS_PATH, KanbanApp, WORKSPACES_PATH } from "./contract.ts";
+import { BOARDS_PATH, BoardKind, BoardView, KanbanApp, WORKSPACES_PATH } from "./contract.ts";
 import {
 	type BoardFeed,
 	type BoardList,
@@ -40,7 +41,6 @@ import {
 } from "./feed.ts";
 import styles from "./kanban.module.css";
 import { messages } from "./messages.ts";
-import { kanbanPlugin } from "./plugin.ts";
 
 const REFRESH_MS = 2_000;
 
@@ -76,30 +76,6 @@ type BoardState =
 	| { readonly kind: "failed"; readonly error: string }
 	| { readonly kind: "board"; readonly feed: BoardFeed };
 
-/** The rail's Kanban button: opens the app from wherever the rail stands. */
-function KanbanRail({ root }: { readonly root: WorkspaceId }) {
-	const { t } = useMessages(messages);
-	const links = useLinks();
-	return (
-		<Button
-			data-kanban-rail=""
-			hierarchy="tertiary"
-			iconStart={<ViewAgendaIcon />}
-			onClick={() => links.open({ kind: "workspace", workspace: root }, { kind: "app", app: KanbanApp })}
-		>
-			{t("app")}
-		</Button>
-	);
-}
-
-/** The coding rail's header control: below + New and Search (order 3). */
-const RAIL_SECTION: CodingRailSection = {
-	slot: "header",
-	part: kanbanPlugin.id("rail"),
-	order: 3,
-	component: KanbanRail,
-};
-
 /** The page's sign-in token, for a route on this Pi: the tab's own, else the origin's. */
 function signInToken(): string | undefined {
 	try {
@@ -130,12 +106,46 @@ export default defineFacet((_host, self) => {
 		icon: ViewAgendaIcon,
 		component: KanbanScreen,
 	});
-	self.contribute(CodingRailSections, [RAIL_SECTION]);
+	thingPage(self, BoardKind, {
+		title: messages.message("kindTitle"),
+		icon: ViewAgendaIcon,
+		views: [
+			{
+				id: BoardView,
+				title: messages.message("view"),
+				area: "main",
+				component: BoardThingScreen,
+			},
+		],
+	});
 	self.contribute(Translations, messages.translations);
 });
 
-/** The app: the configured boards and the workspaces, each refreshed every 2 s. */
+/** The app: the board scoped at the workspace the address is at; the switcher opens the app at another. */
 function KanbanScreen({ path }: AppProps) {
+	const links = useLinks();
+	const current = path.at(-1)?.workspace ?? "";
+	const openScope = (workspace: string) =>
+		links.open({ kind: "workspace", workspace: workspace as WorkspaceId }, { kind: "app", app: KanbanApp });
+	return <KanbanBoard current={current} openScope={openScope} />;
+}
+
+/** The board thing's view: the board scoped at the place it is seen from, beside the sidebar; the switcher moves it. */
+function BoardThingScreen({ workspace, thing }: ThingViewProps<typeof BoardKind>) {
+	const links = useLinks();
+	const openScope = (target: string) =>
+		links.open({ kind: "thing", workspace: target as WorkspaceId, thing: thing as ThingId });
+	return <KanbanBoard current={workspace} openScope={openScope} />;
+}
+
+/** The board: the configured boards and the workspaces, each refreshed every 2 s. */
+function KanbanBoard({
+	current,
+	openScope,
+}: {
+	readonly current: string;
+	readonly openScope: (workspace: string) => void;
+}) {
 	const { t } = useMessages(messages);
 	const [list, setList] = useState<BoardList | undefined>();
 	const [listError, setListError] = useState<string | undefined>();
@@ -224,9 +234,8 @@ function KanbanScreen({ path }: AppProps) {
 
 	const workspaceRows = workspaces?.workspaces ?? [];
 	const byId = new Map(workspaceRows.map((row) => [row.workspace, row] as const));
-	const trail = path.map((row) => row.workspace as string);
-	const rootId = trail[0] ?? "";
-	const current = trail.at(-1) ?? "";
+	const rootId =
+		byId.get(current)?.path[0]?.workspace ?? workspaceRows.find((row) => row.path.length <= 1)?.workspace ?? "";
 	const atRoot = current === rootId || current === "";
 	const scoped = atRoot
 		? items
@@ -246,7 +255,7 @@ function KanbanScreen({ path }: AppProps) {
 				</Text>
 				{list !== undefined && sources.length > 0 && (
 					<div className={styles.controls}>
-						<WorkspacePicker current={current} rootId={rootId} rows={workspaceRows} />
+						<WorkspacePicker current={current} rootId={rootId} rows={workspaceRows} open={openScope} />
 					</div>
 				)}
 			</header>
@@ -322,18 +331,17 @@ function WorkspacePicker({
 	current,
 	rootId,
 	rows,
+	open,
 }: {
 	readonly current: string;
 	readonly rootId: string;
 	readonly rows: readonly WorkspaceRow[];
+	readonly open: (workspace: string) => void;
 }) {
 	const { t } = useMessages(messages);
 	const popup = usePopup();
-	const links = useLinks();
 	const here = rows.find((row) => row.workspace === current);
 	const atRoot = current === rootId || current === "";
-	const open = (workspace: string) =>
-		links.open({ kind: "workspace", workspace: workspace as WorkspaceId }, { kind: "app", app: KanbanApp });
 	return (
 		<Menu.Root popup={popup}>
 			<Menu.Trigger

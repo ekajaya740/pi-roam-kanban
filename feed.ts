@@ -68,10 +68,14 @@ export type WorkspacesAnswer = {
 /** A board listed in `~/.config/pi/kanban.json`: its title (its URL when absent) and feed URL. */
 export type BoardSource = { readonly title: string; readonly url: string };
 
-/** What the page reads from the plugin's route: the boards listed, the config file's path and what is wrong with it. */
+/**
+ * What the page reads from the plugin's route: the boards listed, the config file's path, the seeded board thing's
+ * id (when it exists) and what is wrong with the file.
+ */
 export type BoardList = {
 	readonly boards: readonly BoardSource[];
 	readonly config: string;
+	readonly board?: string;
 	readonly problem?: string;
 };
 
@@ -218,9 +222,11 @@ export function parseBoardListAnswer(value: unknown): BoardList {
 		}
 	}
 	const problem = text(value.problem);
+	const board = text(value.board);
 	return {
 		boards,
 		config: text(value.config) ?? "",
+		...(board === undefined || board === "" ? {} : { board }),
 		...(problem === undefined ? {} : { problem }),
 	};
 }

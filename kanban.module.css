@@ -82,7 +82,7 @@
 	flex: 1 1 0;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-small);
-	min-inline-size: 11.5rem;
+	min-inline-size: 8.5rem;
 	max-inline-size: 20rem;
 	padding: var(--semantic-dimension-space-padding-small);
 	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);

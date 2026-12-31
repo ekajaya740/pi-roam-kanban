@@ -1,7 +1,8 @@
-// The boards list and the workspaces on the server: `GET /x/ekajaya.kanban/boards` reads
-// `~/.config/pi/kanban.json` and answers the board feeds the page fetches, the file's path and what is wrong with it;
+// The board kind, the boards list and the workspaces on the server: the board kind is served (with its one seeded
+// thing in Pi, "Kanban", the sidebar's board); `GET /x/ekajaya.kanban/boards` reads `~/.config/pi/kanban.json` and
+// answers the board feeds the page fetches, the file's path, the seeded board's id and what is wrong with the file;
 // `GET /x/ekajaya.kanban/workspaces` answers the workspaces this reader can see (name, path, kind and attention), for
-// the app's workspace switcher and its Fleet view. Signed-in readers only.
+// the board's workspace switcher and its scoping. Signed-in readers only.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -13,8 +14,8 @@ import {
 	PI_WORKSPACE,
 	RolePlaces,
 } from "@earendil-works/pi-roam/v1";
-import { Http, type HttpResponse } from "@earendil-works/pi-roam/v1/server";
-import { BOARDS_PATH, WORKSPACES_PATH } from "./contract.ts";
+import { Http, type HttpResponse, OneThing, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { BOARDS_PATH, BoardKind, WORKSPACES_PATH } from "./contract.ts";
 import { type BoardSource, parseBoardList } from "./feed.ts";
 import { kanbanPlugin } from "./plugin.ts";
 
@@ -43,17 +44,21 @@ export function readBoards(path: string): ReadBoards {
 }
 
 export default defineFacet((host) => {
+	// The board kind: nothing to serve but its registration (its one thing is seeded in Pi, and the feeds are routes).
+	thingServer(host, BoardKind, { implement: () => ({}) });
 	contribute(host, kanbanPlugin.id("boards"), (self) => {
 		self.contribute(Http, {
 			routes: {
 				[`GET ${BOARDS_PATH}`]: {
-					handler: async () => {
+					handler: async (_request, ctx) => {
 						const config = configPath();
 						const read = readBoards(config);
+						const board = (await ctx.get(OneThing, { kind: BoardKind.name })).thing.value;
 						const value: Record<string, JsonValue> = {
 							boards: read.boards.map((board) => ({ title: board.title, url: board.url })),
 							config,
 						};
+						if (board !== "") value.board = board;
 						if (read.problem !== undefined) value.problem = read.problem;
 						return { kind: "json", value };
 					},

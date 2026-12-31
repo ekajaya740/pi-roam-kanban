@@ -86,10 +86,15 @@ it("reads the boards answer the route gives the page, keeping a problem", () => 
 		boards: [],
 		config: "/c/kanban.json",
 	});
-	assert.deepEqual(parseBoardListAnswer({ boards: [{ url: "/x/b" }], config: "/c", problem: "bad file" }), {
+	assert.deepEqual(parseBoardListAnswer({ boards: [{ url: "/x/b" }], config: "/c", problem: "bad file", board: "" }), {
 		boards: [{ title: "/x/b", url: "/x/b" }],
 		config: "/c",
 		problem: "bad file",
+	});
+	assert.deepEqual(parseBoardListAnswer({ boards: [], config: "/c", board: "b-1" }), {
+		boards: [],
+		config: "/c",
+		board: "b-1",
 	});
 	assert.equal(parseBoardListAnswer("nonsense").problem, "the boards answer is not an object");
 });

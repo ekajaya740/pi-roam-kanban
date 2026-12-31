@@ -1,5 +1,5 @@
-// The plugin's texts people read: the app's title, the workspace switcher, the work states and the empty and error
-// lines.
+// The plugin's texts people read: the app's title, the board kind and its view, the workspace switcher, the work
+// states and the empty and error lines.
 
 import { kanbanPlugin } from "./plugin.ts";
 
@@ -7,6 +7,9 @@ export const messages = kanbanPlugin.messages({
 	en: {
 		app: "Kanban",
 		title: "Kanban",
+		kindTitle: "Kanban board",
+		view: "Board",
+		tickRead: "View",
 		allWorkspaces: "All workspaces",
 		stateWorking: "Working",
 		stateScheduled: "Scheduled",
@@ -23,6 +26,9 @@ export const messages = kanbanPlugin.messages({
 	de: {
 		app: "Kanban",
 		title: "Kanban",
+		kindTitle: "Kanban-Board",
+		view: "Board",
+		tickRead: "Ansehen",
 		allWorkspaces: "Alle Arbeitsbereiche",
 		stateWorking: "Arbeitet",
 		stateScheduled: "Geplant",

@@ -5,19 +5,24 @@ any other feed) and shows them, live, as one board scoped to a workspace.
 
 ## What it adds
 
-- The **Kanban app** (`ekajaya.kanban.app`, and a **Kanban** button in the coding app's rail). Refreshes every 2 s.
+- The **Kanban board** kind (`ekajaya.kanban.board`): a content thing with a view of its own, seeded once in Pi as
+  **Kanban**. So the board sits in the coding rail's tree — the root's content, above its sessions — and opens in
+  the workspace area **beside the sidebar** instead of taking over the page. Its view draws the board scoped at the
+  place it is seen from; the workspace switcher opens the same board at the chosen workspace (still beside the
+  sidebar). It stores nothing.
+- The **Kanban app** (`ekajaya.kanban.app`, in the app switcher). Refreshes every 2 s.
   - Every task from every feed in one set of columns by its work **state**: Working, Scheduled, Paused, Idle, Done,
     Stopped. A card shows its feed's title as its source.
-  - Scoped to the workspace the app is opened at: a card is in scope when the workspace it calls (`open.workspace`)
+  - Scoped to the workspace it is opened at: a card is in scope when the workspace it calls (`open.workspace`)
     is that workspace or below it. A **workspace switcher** in the header moves the scope (All workspaces = Pi's
     root, or any workspace the reader can see, indented by its path).
-- The route `GET /x/ekajaya.kanban/boards`: the boards listed in the config file, its path and what is wrong with the
-  file. Signed-in readers only.
+- The route `GET /x/ekajaya.kanban/boards`: the boards listed in the config file, its path, the seeded board thing's
+  id (`board`) and what is wrong with the file. Signed-in readers only.
 - The route `GET /x/ekajaya.kanban/workspaces`: the workspaces the reader can see (id, name, kind, path from Pi down,
   attention), from the things layer's role places. Signed-in readers only.
 
-There is no kind and no agent tool. A plugin that offers a board serves its own feed; this plugin draws any feed that
-follows the schema below, so the two never import each other.
+There is no agent tool. A plugin that offers a board serves its own feed; this plugin draws any feed that follows the
+schema below, so the two never import each other.
 
 ## Configure
 

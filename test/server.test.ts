@@ -38,6 +38,7 @@ function boardsUrl(): string {
 type Answer = {
 	readonly boards: readonly { title: string; url: string }[];
 	readonly config: string;
+	readonly board?: string;
 	readonly problem?: string;
 };
 
@@ -53,19 +54,32 @@ it("answers 401 without a signed-in reader", async () => {
 	assert.equal((await read(false)).status, 401);
 });
 
-it("lists no boards and no problem when the file is absent", async () => {
+it("lists no boards and no problem when the file is absent, and the seeded board thing's id", async () => {
 	const { status, body } = await read(true);
 	assert.equal(status, 200);
-	assert.deepEqual(body, { boards: [], config });
+	assert.equal(typeof body?.board, "string");
+	assert.ok((body?.board ?? "").length > 0);
+	assert.deepEqual(
+		{ boards: body?.boards, config: body?.config, problem: body?.problem },
+		{
+			boards: [],
+			config,
+			problem: undefined,
+		},
+	);
 });
 
 it("lists the boards the file names", async () => {
 	writeFileSync(config, JSON.stringify({ boards: [{ title: "Objectives", url: "/x/ekajaya.persistent/board" }] }));
 	const { body } = await read(true);
-	assert.deepEqual(body, {
-		boards: [{ title: "Objectives", url: "/x/ekajaya.persistent/board" }],
-		config,
-	});
+	assert.deepEqual(
+		{ boards: body?.boards, config: body?.config, problem: body?.problem },
+		{
+			boards: [{ title: "Objectives", url: "/x/ekajaya.persistent/board" }],
+			config,
+			problem: undefined,
+		},
+	);
 });
 
 it("says what is wrong with a file that does not parse", async () => {
