@@ -1,17 +1,16 @@
 # Kanban
 
 Kanban boards for Pi Roam: reads board feeds other plugins serve (the persistent Objectives, the proactive Tasks, or
-any other feed) and shows them, live, twice over: the **board** scoped to a workspace, and the **fleet** global.
+any other feed) and shows them, live, as one board scoped to a workspace.
 
 ## What it adds
 
 - The **Kanban app** (`ekajaya.kanban.app`, and a **Kanban** button in the coding app's rail). Refreshes every 2 s.
-  - **Board** — every task from every feed in one set of columns by its work **state**: Working, Scheduled, Paused,
-    Idle, Done, Stopped. Scoped to the workspace the app is opened at: a card is in scope when the workspace it calls
-    (`open.workspace`) is that workspace or below it. A **workspace switcher** in the header moves the scope (All
-    workspaces = Pi's root, or any workspace the reader can see, indented by its path).
-  - **Fleet** — not affected by the workspace switcher. One column per agents' attention (Working, Needs you, Failed,
-    Idle), one card per workspace (session) with the tasks from every feed that call it — its line of work.
+  - Every task from every feed in one set of columns by its work **state**: Working, Scheduled, Paused, Idle, Done,
+    Stopped. A card shows its feed's title as its source.
+  - Scoped to the workspace the app is opened at: a card is in scope when the workspace it calls (`open.workspace`)
+    is that workspace or below it. A **workspace switcher** in the header moves the scope (All workspaces = Pi's
+    root, or any workspace the reader can see, indented by its path).
 - The route `GET /x/ekajaya.kanban/boards`: the boards listed in the config file, its path and what is wrong with the
   file. Signed-in readers only.
 - The route `GET /x/ekajaya.kanban/workspaces`: the workspaces the reader can see (id, name, kind, path from Pi down,
@@ -35,7 +34,7 @@ follows the schema below, so the two never import each other.
 
 `url` is a path on this Pi or an http(s) URL; `title` is shown until the feed answers with its own title (defaults to
 the URL). A missing file lists no boards; a malformed one shows the problem in the app. Every configured board feed's
-cards land on the one board (by `state`) and in the fleet (by `open.workspace`).
+cards land on the one board, placed by `state`.
 
 ## Board feed (version 1)
 
@@ -76,10 +75,10 @@ A plugin serving a board answers `GET <url>` with JSON:
 - `cards[]`: `id` (defaults to `<column>-<index>`), `title` (required), optional `subtitle`, `body`, `badges[]`,
   `details[]` (`{ label, value }`), `tone`, `state`, and `open`.
 - `tone`: `neutral` (default), `info`, `ok`, `warn`, `err`, `muted`.
-- `state`: `working`, `scheduled`, `paused`, `idle`, `done` or `stopped` — the card's column on the unified board.
-  Left out, the card's column id decides (`running` reads as `working`, ...), else `idle`.
+- `state`: `working`, `scheduled`, `paused`, `idle`, `done` or `stopped` — the card's column on the board. Left out,
+  the card's column id decides (`running` reads as `working`, ...), else `idle`.
 - `open`: `{ workspace, thing? }` — a thing seen from that workspace, or the workspace when `thing` is absent. Its
-  `workspace` also places the card in the workspace scope and in the fleet.
+  `workspace` also places the card in the workspace scope.
 
 Feeds are checked, not trusted: wrong JSON, a wrong version or a card without a title is shown as that board's problem,
 and the other boards still draw.

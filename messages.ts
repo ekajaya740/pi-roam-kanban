@@ -1,5 +1,5 @@
-// The plugin's texts people read: the app's title, the board and fleet views, the workspace switcher, the work
-// states and the empty and error lines.
+// The plugin's texts people read: the app's title, the workspace switcher, the work states and the empty and error
+// lines.
 
 import { kanbanPlugin } from "./plugin.ts";
 
@@ -7,9 +7,6 @@ export const messages = kanbanPlugin.messages({
 	en: {
 		app: "Kanban",
 		title: "Kanban",
-		views: "Views",
-		board: "Board",
-		fleet: "Fleet",
 		allWorkspaces: "All workspaces",
 		stateWorking: "Working",
 		stateScheduled: "Scheduled",
@@ -17,11 +14,6 @@ export const messages = kanbanPlugin.messages({
 		stateIdle: "Idle",
 		stateDone: "Done",
 		stateStopped: "Stopped",
-		fleetWorking: "Working",
-		fleetNeedsYou: "Needs you",
-		fleetFailed: "Failed",
-		fleetIdle: "Idle",
-		noTasks: "No tasks",
 		nothing: "Nothing here",
 		noBoards: "No boards listed yet. Add a board feed to this file:",
 		boardsError: "The boards could not be read:",
@@ -31,9 +23,6 @@ export const messages = kanbanPlugin.messages({
 	de: {
 		app: "Kanban",
 		title: "Kanban",
-		views: "Ansichten",
-		board: "Board",
-		fleet: "Flotte",
 		allWorkspaces: "Alle Arbeitsbereiche",
 		stateWorking: "Arbeitet",
 		stateScheduled: "Geplant",
@@ -41,11 +30,6 @@ export const messages = kanbanPlugin.messages({
 		stateIdle: "Ruht",
 		stateDone: "Fertig",
 		stateStopped: "Beendet",
-		fleetWorking: "Arbeitet",
-		fleetNeedsYou: "Braucht dich",
-		fleetFailed: "Fehlgeschlagen",
-		fleetIdle: "Ruht",
-		noTasks: "Keine Aufgaben",
 		nothing: "Nichts hier",
 		noBoards: "Noch keine Boards eingetragen. Eine Board-Quelle in diese Datei eintragen:",
 		boardsError: "Die Boards konnten nicht gelesen werden:",

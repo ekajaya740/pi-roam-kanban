@@ -30,42 +30,6 @@
 	flex-wrap: wrap;
 }
 
-.tabs {
-	display: flex;
-	align-items: baseline;
-	gap: var(--semantic-dimension-space-gap-medium);
-}
-
-.tab {
-	appearance: none;
-	padding: var(--semantic-dimension-space-padding-xx-small) 0;
-	border: 0;
-	border-block-end: 2px solid transparent;
-	background: transparent;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-label);
-	cursor: pointer;
-	white-space: nowrap;
-	transition:
-		color 120ms ease,
-		border-color 120ms ease;
-}
-
-.tab:hover {
-	color: var(--semantic-color-text-primary);
-}
-
-.tab[data-active] {
-	border-block-end-color: var(--semantic-color-text-primary);
-	color: var(--semantic-color-text-primary);
-}
-
-.tab:focus-visible {
-	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
-	outline-offset: 2px;
-	border-radius: var(--semantic-dimension-radius-small);
-}
-
 .scopeLabel {
 	display: inline-block;
 	max-inline-size: 16rem;
@@ -292,45 +256,6 @@
 	overflow-wrap: anywhere;
 }
 
-.fleetTasks {
-	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	padding-block-start: var(--semantic-dimension-space-padding-x-small);
-	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-}
-
-.fleetTask {
-	display: flex;
-	align-items: baseline;
-	gap: var(--semantic-dimension-space-gap-x-small);
-	font: var(--semantic-typography-ui-tertiary);
-}
-
-.fleetSource {
-	flex: 0 0 auto;
-	max-inline-size: 5rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--semantic-color-text-secondary);
-}
-
-.fleetTitle {
-	flex: 1;
-	min-inline-size: 0;
-	color: var(--semantic-color-text-primary);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.fleetState {
-	flex: 0 0 auto;
-	color: var(--semantic-color-text-secondary);
-	white-space: nowrap;
-}
-
 .error {
 	padding: var(--semantic-dimension-space-padding-small);
 	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-negative);
@@ -367,7 +292,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.tab,
 	.cardLink {
 		transition: none;
 	}

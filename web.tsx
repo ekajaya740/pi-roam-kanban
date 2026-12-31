@@ -1,8 +1,7 @@
 // The Kanban app: boards from any plugin that serves a board feed (ekajaya.persistent, ekajaya.proactive, ...), drawn
-// twice over. The **board** shows the work scoped to the workspace the app is opened at — a workspace switcher moves
-// the scope — every task from every feed in one set of columns by its state. The **fleet** is not scoped: one column
-// per attention state, one card per workspace (session) with the tasks it is working on. Both refresh every 2 s. The
-// coding app's rail carries a Kanban button that opens this app.
+// as one board of every task in a set of columns by its state, scoped to the workspace the app is opened at — a
+// workspace switcher moves the scope. Refreshes every 2 s. The coding app's rail carries a Kanban button that opens
+// this app.
 import { Button, Card, Stack, Text } from "@earendil-works/elanor-react";
 import {
 	defineFacet,
@@ -53,14 +52,6 @@ const STATE_COLUMNS: readonly { readonly id: CardState; readonly tone: Tone }[] 
 	{ id: "idle", tone: "neutral" },
 	{ id: "done", tone: "ok" },
 	{ id: "stopped", tone: "muted" },
-];
-
-/** The fleet's columns: the attention the things layer gives a workspace. */
-const FLEET_COLUMNS: readonly { readonly id: WorkspaceRow["attention"]; readonly tone: Tone }[] = [
-	{ id: "working", tone: "info" },
-	{ id: "needs-you", tone: "warn" },
-	{ id: "failed", tone: "err" },
-	{ id: "none", tone: "neutral" },
 ];
 
 /** A card's state from its column's id, for a feed that leaves `state` out of its cards. */
@@ -146,7 +137,6 @@ export default defineFacet((_host, self) => {
 /** The app: the configured boards and the workspaces, each refreshed every 2 s. */
 function KanbanScreen({ path }: AppProps) {
 	const { t } = useMessages(messages);
-	const [view, setView] = useState<"board" | "fleet">("board");
 	const [list, setList] = useState<BoardList | undefined>();
 	const [listError, setListError] = useState<string | undefined>();
 	const [boards, setBoards] = useState<readonly BoardState[]>([]);
@@ -231,12 +221,6 @@ function KanbanScreen({ path }: AppProps) {
 		done: t("stateDone"),
 		stopped: t("stateStopped"),
 	};
-	const attentionLabel: Record<WorkspaceRow["attention"], string> = {
-		working: t("fleetWorking"),
-		"needs-you": t("fleetNeedsYou"),
-		failed: t("fleetFailed"),
-		none: t("fleetIdle"),
-	};
 
 	const workspaceRows = workspaces?.workspaces ?? [];
 	const byId = new Map(workspaceRows.map((row) => [row.workspace, row] as const));
@@ -260,27 +244,11 @@ function KanbanScreen({ path }: AppProps) {
 				<Text className={styles.title} data-kanban-title="">
 					{t("title")}
 				</Text>
-				<div className={styles.controls}>
-					<div aria-label={t("views")} className={styles.tabs} role="tablist">
-						{(["board", "fleet"] as const).map((id) => (
-							<button
-								aria-selected={view === id}
-								className={styles.tab}
-								data-active={view === id ? "" : undefined}
-								data-kanban-view={id}
-								key={id}
-								onClick={() => setView(id)}
-								role="tab"
-								type="button"
-							>
-								{id === "board" ? t("board") : t("fleet")}
-							</button>
-						))}
-					</div>
-					{view === "board" && list !== undefined && sources.length > 0 && (
+				{list !== undefined && sources.length > 0 && (
+					<div className={styles.controls}>
 						<WorkspacePicker current={current} rootId={rootId} rows={workspaceRows} />
-					)}
-				</div>
+					</div>
+				)}
 			</header>
 			{listError !== undefined && (
 				<Text className={styles.error} data-kanban-error="">
@@ -302,54 +270,48 @@ function KanbanScreen({ path }: AppProps) {
 					{`${t("workspacesError")} ${workspaces.error}`}
 				</Text>
 			)}
-			{view === "board" ? (
-				<>
-					{list !== undefined && sources.length === 0 && (
-						<div className={styles.empty} data-kanban-empty="">
-							<Text className={styles.emptyTitle}>{t("noBoards")}</Text>
-							<Text className={styles.configPath} data-kanban-config="">
-								{list.config}
+			{list !== undefined && sources.length === 0 && (
+				<div className={styles.empty} data-kanban-empty="">
+					<Text className={styles.emptyTitle}>{t("noBoards")}</Text>
+					<Text className={styles.configPath} data-kanban-config="">
+						{list.config}
+					</Text>
+					<pre className={styles.sample}>
+						{`{\n  "boards": [\n    { "title": "Objectives", "url": "/x/ekajaya.persistent/board" },\n    { "title": "Tasks", "url": "/x/ekajaya.proactive/board" }\n  ]\n}`}
+					</pre>
+				</div>
+			)}
+			{list !== undefined && sources.length > 0 && (
+				<section className={styles.board} data-kanban-board="" data-scope={current}>
+					{!atRoot && (
+						<div className={styles.boardHead}>
+							<Text className={styles.boardTitle} data-kanban-scope-title="">
+								{byId.get(current)?.name ?? current}
 							</Text>
-							<pre className={styles.sample}>
-								{`{\n  "boards": [\n    { "title": "Objectives", "url": "/x/ekajaya.persistent/board" },\n    { "title": "Tasks", "url": "/x/ekajaya.proactive/board" }\n  ]\n}`}
-							</pre>
 						</div>
 					)}
-					{list !== undefined && sources.length > 0 && (
-						<section className={styles.board} data-kanban-board="" data-scope={current}>
-							{!atRoot && (
-								<div className={styles.boardHead}>
-									<Text className={styles.boardTitle} data-kanban-scope-title="">
-										{byId.get(current)?.name ?? current}
-									</Text>
-								</div>
-							)}
-							<div className={styles.columns} data-kanban-columns="">
-								{STATE_COLUMNS.map((column) => {
-									const rows = scoped.filter((item) => item.state === column.id);
-									return (
-										<BoardColumn
-											count={rows.length}
-											empty={rows.length === 0}
-											id={column.id}
-											key={column.id}
-											title={stateLabel[column.id]}
-											tone={column.tone}
-										>
-											<Stack align="stretch" gap="xSmall">
-												{rows.map((item) => (
-													<ItemCard item={item} key={item.card.id} />
-												))}
-											</Stack>
-										</BoardColumn>
-									);
-								})}
-							</div>
-						</section>
-					)}
-				</>
-			) : (
-				<Fleet items={items} stateLabel={stateLabel} attentionLabel={attentionLabel} workspaces={workspaceRows} />
+					<div className={styles.columns} data-kanban-columns="">
+						{STATE_COLUMNS.map((column) => {
+							const rows = scoped.filter((item) => item.state === column.id);
+							return (
+								<BoardColumn
+									count={rows.length}
+									empty={rows.length === 0}
+									id={column.id}
+									key={column.id}
+									title={stateLabel[column.id]}
+									tone={column.tone}
+								>
+									<Stack align="stretch" gap="xSmall">
+										{rows.map((item) => (
+											<ItemCard item={item} key={item.card.id} />
+										))}
+									</Stack>
+								</BoardColumn>
+							);
+						})}
+					</div>
+				</section>
 			)}
 		</div>
 	);
@@ -524,123 +486,6 @@ function ItemCard({ item }: { readonly item: Item }) {
 			render={<a href={links.href(target, { kind: "default" })} />}
 		>
 			{content}
-		</Card>
-	);
-}
-
-/** The fleet: every workspace (session) by attention, with the tasks from every feed that call it. */
-function Fleet({
-	workspaces,
-	items,
-	stateLabel,
-	attentionLabel,
-}: {
-	readonly workspaces: readonly WorkspaceRow[];
-	readonly items: readonly Item[];
-	readonly stateLabel: Record<CardState, string>;
-	readonly attentionLabel: Record<WorkspaceRow["attention"], string>;
-}) {
-	const byWorkspace = new Map<string, Item[]>();
-	for (const item of items) {
-		const workspace = item.card.open?.workspace;
-		if (workspace === undefined) continue;
-		const list = byWorkspace.get(workspace) ?? [];
-		list.push(item);
-		byWorkspace.set(workspace, list);
-	}
-	const rows = workspaces.filter(
-		(row) => row.kind.endsWith(".session") || (byWorkspace.get(row.workspace)?.length ?? 0) > 0,
-	);
-	return (
-		<section className={styles.board} data-kanban-fleet="">
-			<div className={styles.columns} data-fleet-columns="">
-				{FLEET_COLUMNS.map((column) => {
-					const cells = rows.filter((row) => row.attention === column.id);
-					return (
-						<BoardColumn
-							count={cells.length}
-							empty={cells.length === 0}
-							id={`fleet-${column.id}`}
-							key={column.id}
-							title={attentionLabel[column.id]}
-							tone={column.tone}
-						>
-							<Stack align="stretch" gap="xSmall">
-								{cells.map((row) => (
-									<FleetCard
-										key={row.workspace}
-										stateLabel={stateLabel}
-										tasks={byWorkspace.get(row.workspace) ?? []}
-										workspace={row}
-									/>
-								))}
-							</Stack>
-						</BoardColumn>
-					);
-				})}
-			</div>
-		</section>
-	);
-}
-
-/** One workspace on the fleet: its name and path, and one line per task calling it. */
-function FleetCard({
-	workspace,
-	tasks,
-	stateLabel,
-}: {
-	readonly workspace: WorkspaceRow;
-	readonly tasks: readonly Item[];
-	readonly stateLabel: Record<CardState, string>;
-}) {
-	const { t } = useMessages(messages);
-	const links = useLinks();
-	const trail = workspace.path
-		.slice(0, -1)
-		.map((step) => step.name)
-		.join(" › ");
-	const href = links.href(
-		{ kind: "workspace", workspace: workspace.workspace as WorkspaceId },
-		{ kind: "app", app: KanbanApp },
-	);
-	return (
-		<Card
-			className={`${styles.card} ${styles.cardLink}`}
-			data-fleet-card={workspace.workspace}
-			data-tone={
-				workspace.attention === "working"
-					? "info"
-					: workspace.attention === "failed"
-						? "err"
-						: workspace.attention === "needs-you"
-							? "warn"
-							: "neutral"
-			}
-			padded={false}
-			// biome-ignore lint/a11y/useAnchorContent: Elanor's Card renders its children inside the link.
-			render={<a href={href} />}
-		>
-			<Stack align="stretch" gap="xSmall">
-				<Stack align="stretch" gap="xxSmall">
-					<Text className={styles.cardTitle} data-fleet-title="">
-						{workspace.name}
-					</Text>
-					{trail !== "" && <Text className={styles.cardSubtitle}>{trail}</Text>}
-				</Stack>
-				{tasks.length === 0 ? (
-					<Text className={styles.emptyColumn}>{t("noTasks")}</Text>
-				) : (
-					<div className={styles.fleetTasks}>
-						{tasks.map((item) => (
-							<div className={styles.fleetTask} data-fleet-task={item.card.id} key={item.card.id}>
-								<span className={styles.fleetSource}>{item.source}</span>
-								<span className={styles.fleetTitle}>{item.card.title}</span>
-								<span className={styles.fleetState}>{stateLabel[item.state]}</span>
-							</div>
-						))}
-					</div>
-				)}
-			</Stack>
 		</Card>
 	);
 }

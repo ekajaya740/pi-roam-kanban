@@ -1,3 +1,10 @@
+## [0.4.0] - 2026-12-31
+
+### Removed
+
+- The Fleet view and the Board/Fleet tabs. Fleet is not the kanban's job; the board is the app's one view.
+  The workspaces route stays (the workspace switcher and the scoping read it).
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
