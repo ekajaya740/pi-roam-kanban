@@ -4,9 +4,10 @@ Kanban boards for Pi Roam: reads board feeds other plugins serve and shows their
 
 ## What it adds
 
-- The **Kanban app** (`ekajaya.kanban.app`): every board listed in `~/.config/pi/kanban.json`, one after another, each a
-  row of columns of cards. Refreshes every 2 s. A card with an `open` target is a link to that thing (or workspace) at
-  its own page.
+- The **Kanban app** (`ekajaya.kanban.app`, and a **Kanban** button in the coding app's rail): every board listed in
+  `~/.config/pi/kanban.json`, one after another, each a row of columns of cards. With more than one board, tabs pick
+  one or all. Refreshes every 2 s. A card with an `open` target is a link to that thing (or workspace) at its own page;
+  a board's `workspace` shows as a chip that opens it.
 - The route `GET /x/ekajaya.kanban/boards`: the boards listed in the config file, its path and what is wrong with the
   file. Signed-in readers only.
 
@@ -20,7 +21,8 @@ follows the schema below, so the two never import each other.
 ```json
 {
 	"boards": [
-		{ "title": "Objectives", "url": "/x/ekajaya.persistent/board" }
+		{ "title": "Objectives", "url": "/x/ekajaya.persistent/board" },
+		{ "title": "Tasks", "url": "/x/ekajaya.proactive/board" }
 	]
 }
 ```
@@ -62,6 +64,8 @@ A plugin serving a board answers `GET <url>` with JSON:
 
 - `version`: 1 (other versions are refused).
 - `title`: the board's title (required); `subtitle`, `updatedAt` (ms) optional.
+- `workspace`: `{ id, name }` optional — the workspace the board belongs to; its header shows a chip that opens that
+  workspace. Left out, the board belongs to this Pi.
 - `columns[]`: `id`, `title`, optional `tone`, and `cards[]`.
 - `cards[]`: `id` (defaults to `<column>-<index>`), `title` (required), optional `subtitle`, `body`, `badges[]`,
   `details[]` (`{ label, value }`), `tone`, and `open`.
@@ -74,8 +78,10 @@ and the other boards still draw.
 
 ### A producer
 
-`ekajaya.persistent` serves `GET /x/ekajaya.persistent/board`: one column per run status (Running, Paused, Idle,
-Done, Stopped), one card per Objective, with its round, deadline, pause reason and verification error tail.
+- `ekajaya.persistent` serves `GET /x/ekajaya.persistent/board`: one column per run status (Running, Paused, Idle,
+  Done, Stopped), one card per Objective, with its round, deadline, pause reason and verification error tail.
+- `ekajaya.proactive` serves `GET /x/ekajaya.proactive/board`: columns Scheduled, Manual and Incomplete, one card per
+  Task with its interval, runs today, next run and last run.
 
 ## Develop
 

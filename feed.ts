@@ -33,11 +33,18 @@ export type FeedColumn = {
 	readonly cards: readonly FeedCard[];
 };
 
-/** A board feed, version 1: its title, an optional subtitle, when it was made (ms), and its columns left to right. */
+/** A workspace a board belongs to (its id and its name for people). */
+export type BoardWorkspace = { readonly id: string; readonly name: string };
+
+/**
+ * A board feed, version 1: its title, an optional subtitle, the workspace it belongs to (none: this Pi), when it was
+ * made (ms), and its columns left to right.
+ */
 export type BoardFeed = {
 	readonly version: 1;
 	readonly title: string;
 	readonly subtitle?: string;
+	readonly workspace?: BoardWorkspace;
 	readonly updatedAt?: number;
 	readonly columns: readonly FeedColumn[];
 };
@@ -135,11 +142,17 @@ export function parseBoardFeed(value: unknown): { readonly feed: BoardFeed } | {
 	}
 	const updatedAt =
 		typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt) ? value.updatedAt : undefined;
+	const workspaceRaw = value.workspace;
+	const workspace =
+		isObject(workspaceRaw) && typeof workspaceRaw.id === "string" && workspaceRaw.id !== ""
+			? { id: workspaceRaw.id, name: text(workspaceRaw.name) ?? workspaceRaw.id }
+			: undefined;
 	return {
 		feed: {
 			version: 1,
 			title,
 			...(text(value.subtitle) === undefined ? {} : { subtitle: text(value.subtitle) }),
+			...(workspace === undefined ? {} : { workspace }),
 			...(updatedAt === undefined ? {} : { updatedAt }),
 			columns,
 		},

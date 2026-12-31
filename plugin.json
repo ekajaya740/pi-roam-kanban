@@ -1,7 +1,7 @@
 {
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "ekajaya.kanban",
-	"version": "0.1.0",
-	"title": "Kanban",
-	"description": "Kanban boards for Pi Roam: reads board feeds other plugins serve and shows their columns and cards, live."
+	"version": "0.2.0",
+	"description": "Kanban boards for Pi Roam: reads board feeds other plugins serve and shows their columns and cards, live.",
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"title": "Kanban"
 }

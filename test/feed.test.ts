@@ -8,6 +8,7 @@ it("reads a board feed with columns, cards, details, badges and an open target",
 		version: 1,
 		title: "Objectives",
 		subtitle: "from the plugin",
+		workspace: { id: "ws-1", name: "Root" },
 		updatedAt: 1_700_000_000_000,
 		columns: [
 			{
@@ -32,6 +33,7 @@ it("reads a board feed with columns, cards, details, badges and an open target",
 	});
 	assert.ok("feed" in parsed);
 	assert.equal(parsed.feed.title, "Objectives");
+	assert.deepEqual(parsed.feed.workspace, { id: "ws-1", name: "Root" });
 	assert.equal(parsed.feed.columns.length, 1);
 	const [first, second] = parsed.feed.columns[0]!.cards;
 	assert.equal(first.id, "o1");
@@ -44,6 +46,8 @@ it("reads a board feed with columns, cards, details, badges and an open target",
 
 it("refuses a feed that is not version 1 or lacks its title or columns", () => {
 	assert.deepEqual(parseBoardFeed(null), { problem: "the feed is not a JSON object" });
+	const noWorkspace = parseBoardFeed({ version: 1, title: "x", columns: [] });
+	assert.ok("feed" in noWorkspace && noWorkspace.feed.workspace === undefined);
 	assert.match(problemOf(parseBoardFeed({ version: 2, title: "x", columns: [] })), /not 1/);
 	assert.match(problemOf(parseBoardFeed({ version: 1, columns: [] })), /no title/);
 	assert.match(problemOf(parseBoardFeed({ version: 1, title: "x" })), /no columns/);

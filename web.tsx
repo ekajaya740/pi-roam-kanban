@@ -1,6 +1,8 @@
-// The Kanban app: the board feeds `~/.config/pi/kanban.json` lists, each drawn as a row of columns of cards, refreshed
-// every 2 s. A card with an `open` target is a link to that thing (or workspace) at its own page.
-import { Card, Stack, Text } from "@earendil-works/elanor-react";
+// The Kanban app: the board feeds `~/.config/pi/kanban.json` lists — from any plugin that serves one — drawn as rows
+// of columns of cards and refreshed every 2 s. With more than one board, tabs pick one; a board that names its
+// workspace shows it as a chip that opens it. A card with an `open` target links to that thing (or workspace). The
+// coding app's rail carries a Kanban button that opens this app.
+import { Button, Card, Stack, Text } from "@earendil-works/elanor-react";
 import {
 	defineFacet,
 	PAGE_SIGN_IN_STORAGE,
@@ -10,6 +12,7 @@ import {
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { appView, useLinks, useMessages, ViewAgendaIcon } from "@earendil-works/pi-roam/v1/web";
+import { type CodingRailSection, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
 import { BOARDS_PATH, KanbanApp } from "./contract.ts";
 import {
@@ -22,13 +25,40 @@ import {
 } from "./feed.ts";
 import styles from "./kanban.module.css";
 import { messages } from "./messages.ts";
+import { kanbanPlugin } from "./plugin.ts";
 
 const REFRESH_MS = 2_000;
+/** The tab that shows every board, where there is more than one. */
+const ALL = "all";
 
 type BoardState =
 	| { readonly kind: "loading" }
 	| { readonly kind: "failed"; readonly error: string }
 	| { readonly kind: "board"; readonly feed: BoardFeed };
+
+/** The rail's Kanban button: opens the app from wherever the rail stands. */
+function KanbanRail({ root }: { readonly root: WorkspaceId }) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	return (
+		<Button
+			data-kanban-rail=""
+			hierarchy="tertiary"
+			iconStart={<ViewAgendaIcon />}
+			onClick={() => links.open({ kind: "workspace", workspace: root }, { kind: "app", app: KanbanApp })}
+		>
+			{t("app")}
+		</Button>
+	);
+}
+
+/** The coding rail's header control: below + New and Search (order 3). */
+const RAIL_SECTION: CodingRailSection = {
+	slot: "header",
+	part: kanbanPlugin.id("rail"),
+	order: 3,
+	component: KanbanRail,
+};
 
 /** The page's sign-in token, for a route on this Pi: the tab's own, else the origin's. */
 function signInToken(): string | undefined {
@@ -60,6 +90,7 @@ export default defineFacet((_host, self) => {
 		icon: ViewAgendaIcon,
 		component: KanbanScreen,
 	});
+	self.contribute(CodingRailSections, [RAIL_SECTION]);
 	self.contribute(Translations, messages.translations);
 });
 
@@ -69,6 +100,7 @@ function KanbanScreen() {
 	const [list, setList] = useState<BoardList | undefined>();
 	const [listError, setListError] = useState<string | undefined>();
 	const [boards, setBoards] = useState<readonly BoardState[]>([]);
+	const [picked, setPicked] = useState<string>(ALL);
 
 	useEffect(() => {
 		let live = true;
@@ -118,13 +150,42 @@ function KanbanScreen() {
 		};
 	}, []);
 
+	const sources = list?.boards ?? [];
+	// A tab for a board that left the config falls back to showing them all.
+	const active =
+		picked === ALL || sources.length <= 1 || !sources.some((source) => source.url === picked) ? ALL : picked;
+	const showing = sources
+		.map((source, index) => ({ source, state: boards[index] ?? ({ kind: "loading" } as BoardState) }))
+		.filter(({ source }) => active === ALL || source.url === active);
+
 	return (
 		<div className={styles.page} data-kanban="">
-			<div className={styles.header}>
+			<header className={styles.header}>
 				<Text className={styles.title} data-kanban-title="">
 					{t("title")}
 				</Text>
-			</div>
+				{sources.length > 1 && (
+					<div aria-label={t("boards")} className={styles.tabs} role="tablist">
+						{[
+							{ key: ALL, title: t("allBoards") },
+							...sources.map((source) => ({ key: source.url, title: source.title })),
+						].map((tab) => (
+							<button
+								aria-selected={active === tab.key}
+								className={styles.tab}
+								data-active={active === tab.key ? "" : undefined}
+								data-kanban-tab={tab.key}
+								key={tab.key}
+								onClick={() => setPicked(tab.key)}
+								role="tab"
+								type="button"
+							>
+								{tab.title}
+							</button>
+						))}
+					</div>
+				)}
+			</header>
 			{listError !== undefined && (
 				<Text className={styles.error} data-kanban-error="">
 					{`${t("boardsError")} ${listError}`}
@@ -135,33 +196,44 @@ function KanbanScreen() {
 					{list.problem}
 				</Text>
 			)}
-			{list !== undefined && list.boards.length === 0 && (
+			{list !== undefined && sources.length === 0 && (
 				<div className={styles.empty} data-kanban-empty="">
-					<Text>{t("noBoards")}</Text>
+					<Text className={styles.emptyTitle}>{t("noBoards")}</Text>
 					<Text className={styles.configPath} data-kanban-config="">
 						{list.config}
 					</Text>
 					<pre className={styles.sample}>
-						{`{\n  "boards": [\n    { "title": "Objectives", "url": "/x/ekajaya.persistent/board" }\n  ]\n}`}
+						{`{\n  "boards": [\n    { "title": "Objectives", "url": "/x/ekajaya.persistent/board" },\n    { "title": "Tasks", "url": "/x/ekajaya.proactive/board" }\n  ]\n}`}
 					</pre>
 				</div>
 			)}
-			{list?.boards.map((source, index) => (
-				<Board key={source.url} source={source} state={boards[index] ?? { kind: "loading" }} />
+			{showing.map(({ source, state }) => (
+				<Board key={source.url} source={source} state={state} />
 			))}
 		</div>
 	);
 }
 
-/** One board: its title, then its columns left to right, or its loading or failed state. */
+/** One board: its title, its workspace chip, then its columns left to right, or its loading or failed state. */
 function Board({ source, state }: { readonly source: BoardSource; readonly state: BoardState }) {
 	const { t } = useMessages(messages);
+	const links = useLinks();
+	const workspace = state.kind === "board" ? state.feed.workspace : undefined;
 	return (
 		<section className={styles.board} data-kanban-board={source.url}>
 			<div className={styles.boardHead}>
 				<Text className={styles.boardTitle} data-kanban-board-title="">
 					{state.kind === "board" ? state.feed.title : source.title}
 				</Text>
+				{workspace !== undefined && (
+					<a
+						className={styles.workspaceChip}
+						data-kanban-workspace={workspace.id}
+						href={links.href({ kind: "workspace", workspace: workspace.id as WorkspaceId })}
+					>
+						{workspace.name}
+					</a>
+				)}
 				{state.kind === "board" && state.feed.subtitle !== undefined && (
 					<Text className={styles.boardSubtitle}>{state.feed.subtitle}</Text>
 				)}
@@ -182,14 +254,19 @@ function Board({ source, state }: { readonly source: BoardSource; readonly state
 							key={column.id}
 						>
 							<div className={styles.columnHead}>
+								<span aria-hidden className={styles.toneDot} />
 								<Text className={styles.columnTitle}>{column.title}</Text>
-								<Text className={styles.count}>{String(column.cards.length)}</Text>
+								<span className={styles.count}>{column.cards.length}</span>
 							</div>
-							<Stack align="stretch" gap="xSmall">
-								{column.cards.map((card) => (
-									<CardView card={card} key={card.id} />
-								))}
-							</Stack>
+							{column.cards.length === 0 ? (
+								<Text className={styles.emptyColumn}>{t("nothing")}</Text>
+							) : (
+								<Stack align="stretch" gap="xSmall">
+									{column.cards.map((card) => (
+										<CardView card={card} key={card.id} />
+									))}
+								</Stack>
+							)}
 						</div>
 					))}
 				</div>
@@ -227,42 +304,42 @@ function CardView({ card }: { readonly card: FeedCard }) {
 					};
 	const tone = card.tone ?? "neutral";
 	const content = (
-		<Stack align="stretch" gap="xxSmall">
-			<Text className={styles.cardTitle} data-kanban-card-title="">
-				{card.title}
-			</Text>
-			{card.subtitle !== undefined && <Text className={styles.cardSubtitle}>{card.subtitle}</Text>}
+		<Stack align="stretch" gap="xSmall">
+			<Stack align="stretch" gap="xxSmall">
+				<Text className={styles.cardTitle} data-kanban-card-title="">
+					{card.title}
+				</Text>
+				{card.subtitle !== undefined && <Text className={styles.cardSubtitle}>{card.subtitle}</Text>}
+			</Stack>
 			{card.badges !== undefined && card.badges.length > 0 && (
-				<div className={styles.badges}>
-					{keyed(card.badges, (badge) => badge).map(({ item: badge, key }) => (
-						<span className={styles.badge} key={key}>
-							{badge}
-						</span>
+				<Text className={styles.cardMeta}>{card.badges.join(" · ")}</Text>
+			)}
+			{card.details !== undefined && card.details.length > 0 && (
+				<div className={styles.details}>
+					{keyed(card.details, (detail) => `${detail.label}\u0000${detail.value}`).map(({ item: detail, key }) => (
+						<div className={styles.detail} key={key}>
+							<span className={styles.detailLabel}>{detail.label}</span>
+							<span className={styles.detailValue}>{detail.value}</span>
+						</div>
 					))}
 				</div>
 			)}
-			{card.details !== undefined &&
-				keyed(card.details, (detail) => `${detail.label} ${detail.value}`).map(({ item: detail, key }) => (
-					<div className={styles.detail} key={key}>
-						<span className={styles.detailLabel}>{detail.label}</span>
-						<span className={styles.detailValue}>{detail.value}</span>
-					</div>
-				))}
-			{card.body !== undefined && <Text className={styles.cardBody}>{card.body}</Text>}
+			{card.body !== undefined && <pre className={styles.cardBody}>{card.body}</pre>}
 		</Stack>
 	);
 	if (target === undefined) {
 		return (
-			<Card className={styles.card} data-kanban-card={card.id} data-tone={tone}>
+			<Card className={styles.card} data-kanban-card={card.id} data-tone={tone} padded={false}>
 				{content}
 			</Card>
 		);
 	}
 	return (
 		<Card
-			className={styles.card}
+			className={`${styles.card} ${styles.cardLink}`}
 			data-kanban-card={card.id}
 			data-tone={tone}
+			padded={false}
 			// biome-ignore lint/a11y/useAnchorContent: Elanor's Card renders its children inside the link.
 			render={<a href={links.href(target, { kind: "default" })} />}
 		>
