@@ -12,7 +12,7 @@
 
 .header {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 	gap: var(--semantic-dimension-space-gap-medium);
 	flex-wrap: wrap;
@@ -21,6 +21,13 @@
 .title {
 	font: var(--semantic-typography-heading-app-3);
 	letter-spacing: var(--semantic-typography-heading-app-3-letter-spacing);
+}
+
+.controls {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-medium);
+	flex-wrap: wrap;
 }
 
 .tabs {
@@ -59,6 +66,28 @@
 	border-radius: var(--semantic-dimension-radius-small);
 }
 
+.scopeLabel {
+	display: inline-block;
+	max-inline-size: 16rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.scopeItem {
+	display: inline-block;
+	max-inline-size: 22rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.popup {
+	max-block-size: 24rem;
+	min-inline-size: 14rem;
+	overflow: auto;
+}
+
 .board {
 	display: flex;
 	flex-direction: column;
@@ -68,40 +97,12 @@
 .boardHead {
 	display: flex;
 	align-items: baseline;
-	flex-wrap: wrap;
 	gap: var(--semantic-dimension-space-gap-small);
 }
 
 .boardTitle {
 	font: var(--semantic-typography-heading-app-4);
 	letter-spacing: var(--semantic-typography-heading-app-4-letter-spacing);
-}
-
-.workspaceChip {
-	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-x-small);
-	border-radius: var(--semantic-dimension-radius-full);
-	background: var(--semantic-color-background-fill-secondary);
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-	text-decoration: none;
-	max-inline-size: 16rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.workspaceChip:hover {
-	color: var(--semantic-color-text-primary);
-}
-
-.workspaceChip:focus-visible {
-	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
-	outline-offset: 2px;
-}
-
-.boardSubtitle {
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
 }
 
 .columns {
@@ -117,7 +118,7 @@
 	flex: 1 1 0;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-small);
-	min-inline-size: 13.5rem;
+	min-inline-size: 11.5rem;
 	max-inline-size: 20rem;
 	padding: var(--semantic-dimension-space-padding-small);
 	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
@@ -228,6 +229,11 @@
 	outline-offset: 2px;
 }
 
+.cardSource {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
 .cardTitle {
 	font: var(--semantic-typography-ui-label);
 	overflow-wrap: anywhere;
@@ -286,9 +292,43 @@
 	overflow-wrap: anywhere;
 }
 
-.note {
+.fleetTasks {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.fleetTask {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.fleetSource {
+	flex: 0 0 auto;
+	max-inline-size: 5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
+}
+
+.fleetTitle {
+	flex: 1;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fleetState {
+	flex: 0 0 auto;
+	color: var(--semantic-color-text-secondary);
+	white-space: nowrap;
 }
 
 .error {

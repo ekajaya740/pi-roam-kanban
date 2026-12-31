@@ -1,3 +1,19 @@
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- The **board** is one unified view of every feed: columns by work state (Working, Scheduled, Paused, Idle, Done,
+  Stopped); cards carry `state` (or their column id decides).
+- The board is **scoped by workspace**: cards whose `open.workspace` is the opened workspace or below it; a workspace
+  switcher in the header moves the scope (All workspaces, or any workspace the reader can see).
+- The **fleet** view: not scoped by workspace; workspaces (sessions) by attention, each with the tasks from every feed
+  calling it.
+- GET /x/ekajaya.kanban/workspaces: the workspaces the reader can see, name, path and attention.
+
+### Changed
+
+- Removed the per-board tabs and the board's optional workspace field (superseded by scoping and the fleet).
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

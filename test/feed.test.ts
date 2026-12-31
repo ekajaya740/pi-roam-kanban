@@ -1,14 +1,13 @@
 // The board feed and the config file's checks: what a feed or a config file answers with, and what is refused.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { parseBoardFeed, parseBoardList, parseBoardListAnswer } from "../feed.ts";
+import { parseBoardFeed, parseBoardList, parseBoardListAnswer, parseWorkspacesAnswer } from "../feed.ts";
 
-it("reads a board feed with columns, cards, details, badges and an open target", () => {
+it("reads a board feed with columns, cards, details, badges, a state and an open target", () => {
 	const parsed = parseBoardFeed({
 		version: 1,
 		title: "Objectives",
 		subtitle: "from the plugin",
-		workspace: { id: "ws-1", name: "Root" },
 		updatedAt: 1_700_000_000_000,
 		columns: [
 			{
@@ -24,6 +23,7 @@ it("reads a board feed with columns, cards, details, badges and an open target",
 						badges: ["verify gate"],
 						details: [{ label: "Round", value: "2 of 10" }],
 						tone: "warn",
+						state: "working",
 						open: { workspace: "ws-1", thing: "t-1" },
 					},
 					{ title: "No id, no open" },
@@ -33,21 +33,20 @@ it("reads a board feed with columns, cards, details, badges and an open target",
 	});
 	assert.ok("feed" in parsed);
 	assert.equal(parsed.feed.title, "Objectives");
-	assert.deepEqual(parsed.feed.workspace, { id: "ws-1", name: "Root" });
 	assert.equal(parsed.feed.columns.length, 1);
 	const [first, second] = parsed.feed.columns[0]!.cards;
 	assert.equal(first.id, "o1");
 	assert.equal(first.tone, "warn");
+	assert.equal(first.state, "working");
 	assert.deepEqual(first.open, { workspace: "ws-1", thing: "t-1" });
 	assert.deepEqual(first.details, [{ label: "Round", value: "2 of 10" }]);
 	assert.equal(second.id, "running-1");
 	assert.equal(second.open, undefined);
+	assert.equal(second.state, undefined);
 });
 
 it("refuses a feed that is not version 1 or lacks its title or columns", () => {
 	assert.deepEqual(parseBoardFeed(null), { problem: "the feed is not a JSON object" });
-	const noWorkspace = parseBoardFeed({ version: 1, title: "x", columns: [] });
-	assert.ok("feed" in noWorkspace && noWorkspace.feed.workspace === undefined);
 	assert.match(problemOf(parseBoardFeed({ version: 2, title: "x", columns: [] })), /not 1/);
 	assert.match(problemOf(parseBoardFeed({ version: 1, columns: [] })), /no title/);
 	assert.match(problemOf(parseBoardFeed({ version: 1, title: "x" })), /no columns/);
@@ -93,4 +92,41 @@ it("reads the boards answer the route gives the page, keeping a problem", () => 
 		problem: "bad file",
 	});
 	assert.equal(parseBoardListAnswer("nonsense").problem, "the boards answer is not an object");
+});
+
+it("reads the workspaces answer: names, paths and attention, and an error when there is one", () => {
+	assert.deepEqual(
+		parseWorkspacesAnswer({
+			workspaces: [
+				{
+					workspace: "s1",
+					name: "A session",
+					kind: "pi.sessions.session",
+					path: [
+						{ workspace: "root", name: "Root" },
+						{ workspace: "s1", name: "A session" },
+					],
+					attention: "working",
+				},
+				{ workspace: "s2", kind: "pi.sessions.session", attention: "bogus" },
+			],
+		}),
+		{
+			workspaces: [
+				{
+					workspace: "s1",
+					name: "A session",
+					kind: "pi.sessions.session",
+					path: [
+						{ workspace: "root", name: "Root" },
+						{ workspace: "s1", name: "A session" },
+					],
+					attention: "working",
+				},
+				{ workspace: "s2", name: "s2", kind: "pi.sessions.session", path: [], attention: "none" },
+			],
+		},
+	);
+	assert.equal(parseWorkspacesAnswer({ workspaces: [], error: "nope" }).error, "nope");
+	assert.equal(parseWorkspacesAnswer("nonsense").error, "the workspaces answer is not an object");
 });

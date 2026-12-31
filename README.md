@@ -1,15 +1,21 @@
 # Kanban
 
-Kanban boards for Pi Roam: reads board feeds other plugins serve and shows their columns and cards, live.
+Kanban boards for Pi Roam: reads board feeds other plugins serve (the persistent Objectives, the proactive Tasks, or
+any other feed) and shows them, live, twice over: the **board** scoped to a workspace, and the **fleet** global.
 
 ## What it adds
 
-- The **Kanban app** (`ekajaya.kanban.app`, and a **Kanban** button in the coding app's rail): every board listed in
-  `~/.config/pi/kanban.json`, one after another, each a row of columns of cards. With more than one board, tabs pick
-  one or all. Refreshes every 2 s. A card with an `open` target is a link to that thing (or workspace) at its own page;
-  a board's `workspace` shows as a chip that opens it.
+- The **Kanban app** (`ekajaya.kanban.app`, and a **Kanban** button in the coding app's rail). Refreshes every 2 s.
+  - **Board** — every task from every feed in one set of columns by its work **state**: Working, Scheduled, Paused,
+    Idle, Done, Stopped. Scoped to the workspace the app is opened at: a card is in scope when the workspace it calls
+    (`open.workspace`) is that workspace or below it. A **workspace switcher** in the header moves the scope (All
+    workspaces = Pi's root, or any workspace the reader can see, indented by its path).
+  - **Fleet** — not affected by the workspace switcher. One column per agents' attention (Working, Needs you, Failed,
+    Idle), one card per workspace (session) with the tasks from every feed that call it — its line of work.
 - The route `GET /x/ekajaya.kanban/boards`: the boards listed in the config file, its path and what is wrong with the
   file. Signed-in readers only.
+- The route `GET /x/ekajaya.kanban/workspaces`: the workspaces the reader can see (id, name, kind, path from Pi down,
+  attention), from the things layer's role places. Signed-in readers only.
 
 There is no kind and no agent tool. A plugin that offers a board serves its own feed; this plugin draws any feed that
 follows the schema below, so the two never import each other.
@@ -28,7 +34,8 @@ follows the schema below, so the two never import each other.
 ```
 
 `url` is a path on this Pi or an http(s) URL; `title` is shown until the feed answers with its own title (defaults to
-the URL). A missing file lists no boards; a malformed one shows the problem in the app.
+the URL). A missing file lists no boards; a malformed one shows the problem in the app. Every configured board feed's
+cards land on the one board (by `state`) and in the fleet (by `open.workspace`).
 
 ## Board feed (version 1)
 
@@ -54,6 +61,7 @@ A plugin serving a board answers `GET <url>` with JSON:
 					"badges": ["verify gate"],
 					"details": [{ "label": "Round", "value": "2 of 10" }],
 					"tone": "warn",
+					"state": "working",
 					"open": { "workspace": "<workspace id>", "thing": "<thing id>" }
 				}
 			]
@@ -64,24 +72,24 @@ A plugin serving a board answers `GET <url>` with JSON:
 
 - `version`: 1 (other versions are refused).
 - `title`: the board's title (required); `subtitle`, `updatedAt` (ms) optional.
-- `workspace`: `{ id, name }` optional — the workspace the board belongs to; its header shows a chip that opens that
-  workspace. Left out, the board belongs to this Pi.
 - `columns[]`: `id`, `title`, optional `tone`, and `cards[]`.
 - `cards[]`: `id` (defaults to `<column>-<index>`), `title` (required), optional `subtitle`, `body`, `badges[]`,
-  `details[]` (`{ label, value }`), `tone`, and `open`.
-- `tone`: `neutral` (default), `info`, `ok`, `warn`, `err`, `muted` — the card's or column's edge colour.
-- `open`: `{ workspace, thing? }` — a thing seen from that workspace, or the workspace when `thing` is absent. A thing is
-  visible from a workspace when it lives there or above it in the workspace's path.
+  `details[]` (`{ label, value }`), `tone`, `state`, and `open`.
+- `tone`: `neutral` (default), `info`, `ok`, `warn`, `err`, `muted`.
+- `state`: `working`, `scheduled`, `paused`, `idle`, `done` or `stopped` — the card's column on the unified board.
+  Left out, the card's column id decides (`running` reads as `working`, ...), else `idle`.
+- `open`: `{ workspace, thing? }` — a thing seen from that workspace, or the workspace when `thing` is absent. Its
+  `workspace` also places the card in the workspace scope and in the fleet.
 
 Feeds are checked, not trusted: wrong JSON, a wrong version or a card without a title is shown as that board's problem,
 and the other boards still draw.
 
-### A producer
+### The producers
 
-- `ekajaya.persistent` serves `GET /x/ekajaya.persistent/board`: one column per run status (Running, Paused, Idle,
-  Done, Stopped), one card per Objective, with its round, deadline, pause reason and verification error tail.
-- `ekajaya.proactive` serves `GET /x/ekajaya.proactive/board`: columns Scheduled, Manual and Incomplete, one card per
-  Task with its interval, runs today, next run and last run.
+- `ekajaya.persistent` serves `GET /x/ekajaya.persistent/board`: one card per Objective, with its round, deadline,
+  pause reason and verification error tail; states `working`, `paused`, `idle`, `done`, `stopped`.
+- `ekajaya.proactive` serves `GET /x/ekajaya.proactive/board`: one card per Task, with its interval, runs today, next
+  run and last run; states `scheduled` (an interval), `idle` (manual only) and `paused` (incomplete).
 
 ## Develop
 
@@ -92,4 +100,4 @@ npm run check
 npm test
 ```
 
-The server test starts a whole test Pi (`testServer`) and fetches the route with a token; it needs no browser.
+The server test starts a whole test Pi (`testServer`) and fetches the routes with a token; it needs no browser.

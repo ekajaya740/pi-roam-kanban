@@ -22,6 +22,8 @@ export type FeedCard = {
 	readonly badges?: readonly string[];
 	readonly details?: readonly CardDetail[];
 	readonly tone?: Tone;
+	/** Its place on the unified board; left out, its column's id (`working`, `paused`, ...) decides. */
+	readonly state?: CardState;
 	readonly open?: CardOpen;
 };
 
@@ -33,20 +35,34 @@ export type FeedColumn = {
 	readonly cards: readonly FeedCard[];
 };
 
-/** A workspace a board belongs to (its id and its name for people). */
-export type BoardWorkspace = { readonly id: string; readonly name: string };
-
-/**
- * A board feed, version 1: its title, an optional subtitle, the workspace it belongs to (none: this Pi), when it was
- * made (ms), and its columns left to right.
- */
+/** A board feed, version 1: its title, an optional subtitle, when it was made (ms), and its columns left to right. */
 export type BoardFeed = {
 	readonly version: 1;
 	readonly title: string;
 	readonly subtitle?: string;
-	readonly workspace?: BoardWorkspace;
 	readonly updatedAt?: number;
 	readonly columns: readonly FeedColumn[];
+};
+
+/**
+ * The work state a card reads as on the unified board: working (a run in flight), scheduled (waiting for its next
+ * run), paused (stopped by a limit, a failed check or missing settings), idle (set up, not started), done or stopped.
+ */
+export type CardState = "working" | "scheduled" | "paused" | "idle" | "done" | "stopped";
+
+/** What a workspace reads as: its id, name and kind, its path from Pi down, and the agents' attention there. */
+export type WorkspaceRow = {
+	readonly workspace: string;
+	readonly name: string;
+	readonly kind: string;
+	readonly path: readonly { readonly workspace: string; readonly name: string }[];
+	readonly attention: "working" | "needs-you" | "failed" | "none";
+};
+
+/** What the workspaces route answers: the workspaces the reader can see, and what went wrong when something did. */
+export type WorkspacesAnswer = {
+	readonly workspaces: readonly WorkspaceRow[];
+	readonly error?: string;
 };
 
 /** A board listed in `~/.config/pi/kanban.json`: its title (its URL when absent) and feed URL. */
@@ -71,6 +87,13 @@ function text(value: unknown): string | undefined {
 
 function toneOf(value: unknown): Tone | undefined {
 	return typeof value === "string" && TONES.includes(value) ? (value as Tone) : undefined;
+}
+
+const STATES: readonly string[] = ["working", "scheduled", "paused", "idle", "done", "stopped"];
+
+/** A card's work state, when it names one of the board's states. */
+export function stateOf(value: unknown): CardState | undefined {
+	return typeof value === "string" && STATES.includes(value) ? (value as CardState) : undefined;
 }
 
 function detailOf(value: unknown): CardDetail | undefined {
@@ -102,6 +125,7 @@ function cardOf(value: unknown, column: string, index: number): FeedCard | { rea
 			})
 		: undefined;
 	const tone = toneOf(value.tone);
+	const state = stateOf(value.state);
 	return {
 		id: text(value.id) ?? `${column}-${index}`,
 		title,
@@ -110,6 +134,7 @@ function cardOf(value: unknown, column: string, index: number): FeedCard | { rea
 		...(badges === undefined || badges.length === 0 ? {} : { badges }),
 		...(details === undefined || details.length === 0 ? {} : { details }),
 		...(tone === undefined ? {} : { tone }),
+		...(state === undefined ? {} : { state }),
 		...(open === undefined ? {} : { open }),
 	};
 }
@@ -142,17 +167,11 @@ export function parseBoardFeed(value: unknown): { readonly feed: BoardFeed } | {
 	}
 	const updatedAt =
 		typeof value.updatedAt === "number" && Number.isFinite(value.updatedAt) ? value.updatedAt : undefined;
-	const workspaceRaw = value.workspace;
-	const workspace =
-		isObject(workspaceRaw) && typeof workspaceRaw.id === "string" && workspaceRaw.id !== ""
-			? { id: workspaceRaw.id, name: text(workspaceRaw.name) ?? workspaceRaw.id }
-			: undefined;
 	return {
 		feed: {
 			version: 1,
 			title,
 			...(text(value.subtitle) === undefined ? {} : { subtitle: text(value.subtitle) }),
-			...(workspace === undefined ? {} : { workspace }),
 			...(updatedAt === undefined ? {} : { updatedAt }),
 			columns,
 		},
@@ -204,4 +223,34 @@ export function parseBoardListAnswer(value: unknown): BoardList {
 		config: text(value.config) ?? "",
 		...(problem === undefined ? {} : { problem }),
 	};
+}
+
+const ATTENTIONS: readonly string[] = ["working", "needs-you", "failed", "none"];
+
+/** Checks the workspaces route's answer, as the page reads it. */
+export function parseWorkspacesAnswer(value: unknown): WorkspacesAnswer {
+	if (!isObject(value)) return { workspaces: [], error: "the workspaces answer is not an object" };
+	const workspaces: WorkspaceRow[] = [];
+	if (Array.isArray(value.workspaces)) {
+		for (const raw of value.workspaces) {
+			if (!isObject(raw)) continue;
+			const workspace = text(raw.workspace);
+			if (workspace === undefined || workspace === "") continue;
+			const name = text(raw.name) ?? workspace;
+			const path = Array.isArray(raw.path)
+				? raw.path.flatMap((step): { workspace: string; name: string }[] => {
+						if (!isObject(step)) return [];
+						const id = text(step.workspace);
+						return id === undefined ? [] : [{ workspace: id, name: text(step.name) ?? id }];
+					})
+				: [];
+			const attention =
+				typeof raw.attention === "string" && ATTENTIONS.includes(raw.attention)
+					? (raw.attention as WorkspaceRow["attention"])
+					: "none";
+			workspaces.push({ workspace, name, kind: text(raw.kind) ?? "", path, attention });
+		}
+	}
+	const error = text(value.error);
+	return { workspaces, ...(error === undefined ? {} : { error }) };
 }

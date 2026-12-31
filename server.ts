@@ -1,11 +1,20 @@
-// The boards list on the server: `GET /x/ekajaya.kanban/boards` reads `~/.config/pi/kanban.json` and answers the
-// board feeds the page fetches, the file's path and what is wrong with it. A signed-in reader only.
+// The boards list and the workspaces on the server: `GET /x/ekajaya.kanban/boards` reads
+// `~/.config/pi/kanban.json` and answers the board feeds the page fetches, the file's path and what is wrong with it;
+// `GET /x/ekajaya.kanban/workspaces` answers the workspaces this reader can see (name, path, kind and attention), for
+// the app's workspace switcher and its Fleet view. Signed-in readers only.
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { contribute, defineFacet, type JsonValue } from "@earendil-works/pi-roam/v1";
-import { Http } from "@earendil-works/pi-roam/v1/server";
-import { BOARDS_PATH } from "./contract.ts";
+import {
+	type Ctx,
+	contribute,
+	defineFacet,
+	type JsonValue,
+	PI_WORKSPACE,
+	RolePlaces,
+} from "@earendil-works/pi-roam/v1";
+import { Http, type HttpResponse } from "@earendil-works/pi-roam/v1/server";
+import { BOARDS_PATH, WORKSPACES_PATH } from "./contract.ts";
 import { type BoardSource, parseBoardList } from "./feed.ts";
 import { kanbanPlugin } from "./plugin.ts";
 
@@ -52,4 +61,37 @@ export default defineFacet((host) => {
 			},
 		});
 	});
+	contribute(host, kanbanPlugin.id("workspaces"), (self) => {
+		self.contribute(Http, {
+			routes: {
+				[`GET ${WORKSPACES_PATH}`]: { handler: (_request, ctx) => workspaces(ctx) },
+			},
+		});
+	});
 });
+
+/** The workspaces the reader can see, as the things layer lists them for the rail and the agent tools. */
+async function workspaces(ctx: Ctx): Promise<HttpResponse> {
+	try {
+		const listed = await ctx.get(RolePlaces, {
+			under: PI_WORKSPACE,
+			kind: "",
+			containers: false,
+			makes: "",
+			activity: true,
+		});
+		const watched = await listed.list.watch(ctx);
+		const value = watched.value;
+		await watched.stop();
+		const rows = value.rows.map((row) => ({
+			workspace: row.workspace,
+			name: row.name,
+			kind: row.kind,
+			path: row.path.map((step) => ({ workspace: step.workspace, name: step.name })),
+			attention: row.activity?.attention ?? "none",
+		}));
+		return { kind: "json", value: { workspaces: rows } as unknown as JsonValue };
+	} catch (error) {
+		return { kind: "json", value: { workspaces: [], error: String(error) } };
+	}
+}
